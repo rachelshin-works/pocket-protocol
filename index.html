@@ -1,0 +1,1401 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pocket Protocol: Urban Sitting</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wdth,wght@0,100,400;1,100,400&amp;display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+    <style>
+      @font-face {
+        font-family: "jsMath-cmmi10";
+        src: url("assets/jsMath-cmmi10.ttf") format("truetype");
+        font-weight: 400;
+        font-style: italic;
+        font-display: swap;
+      }
+
+      html,
+      body,
+      #map {
+        margin: 0;
+        height: 100%;
+        width: 100%;
+        background: #fff;
+      }
+      .leaflet-container {
+        background: #fff;
+      }
+      #map.is-placing.leaflet-grab,
+      #map.is-placing .leaflet-interactive {
+        cursor: crosshair;
+      }
+
+      .chrome,
+      .chrome * {
+        box-sizing: border-box;
+      }
+      .chrome {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        pointer-events: none;
+        color: #fff;
+        font-family: "Instrument Sans", sans-serif;
+        font-weight: 400;
+        font-style: normal;
+        font-variation-settings: "wdth" 100;
+      }
+      .chrome button {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        appearance: none;
+        background: #000;
+        color: inherit;
+        font-family: inherit;
+        font-weight: 400;
+        font-style: normal;
+        font-variation-settings: "wdth" 100;
+        text-align: left;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      .chrome button.how-label,
+      .chrome button.data-label,
+      .chrome button.about-label {
+        background: transparent;
+      }
+      .chrome button:focus-visible {
+        outline: 1px solid #fff;
+        outline-offset: 2px;
+      }
+      .chrome button.how-label:focus-visible,
+      .chrome button.data-label:focus-visible,
+      .chrome button.about-label:focus-visible {
+        outline: none;
+      }
+
+      .mast {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 1440px;
+        height: 90px;
+        transform-origin: top left;
+      }
+      .plate {
+        position: absolute;
+        background: #000;
+      }
+      .plate-title {
+        left: 0;
+        top: 0;
+        width: 953px;
+        height: 90px;
+        transition:
+          width 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .chrome:is([data-panel="how"], [data-panel="data"], [data-panel="about"]) .plate-title,
+      .chrome:is([data-panel="how"], [data-panel="data"], [data-panel="about"]) .title {
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      .chrome:is([data-panel="how"], [data-panel="data"], [data-panel="about"]) .plate-title {
+        width: 604px;
+        height: 50px;
+      }
+      .title {
+        position: absolute;
+        left: 14px;
+        top: 17px;
+        z-index: 2;
+        margin: 0;
+        font-size: 64px;
+        line-height: 50px;
+        font-weight: 400;
+        white-space: nowrap;
+        transition:
+          top 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          font-size 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .chrome:is([data-panel="how"], [data-panel="data"], [data-panel="about"]) .title {
+        top: 0;
+        font-size: 40px;
+      }
+      .sitting {
+        font-family: "jsMath-cmmi10", serif;
+        font-style: italic;
+        font-weight: 400;
+        font-size: 64px;
+        line-height: 50px;
+        transition: font-size 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .chrome:is([data-panel="how"], [data-panel="data"], [data-panel="about"]) .sitting {
+        font-size: 40px;
+      }
+      .plate-how,
+      .plate-data,
+      .plate-about {
+        pointer-events: auto;
+        transition:
+          left 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          top 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          width 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .plate-how {
+        left: 953px;
+        top: 0;
+        z-index: 1;
+        width: 234px;
+        height: 50px;
+      }
+      .chrome[data-panel="how"] .plate-how {
+        left: 604px;
+        width: 583px;
+        height: 556px;
+      }
+      .chrome:is([data-panel="data"], [data-panel="about"]) .plate-how {
+        left: 604px;
+        width: 189px;
+        height: 41px;
+      }
+      .how-label,
+      .data-label,
+      .about-label {
+        position: absolute;
+        z-index: 2;
+        background: transparent;
+        line-height: 50px;
+        white-space: nowrap;
+        transition:
+          left 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          top 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          font-size 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .how-label {
+        top: 0;
+        left: 14px;
+        font-size: 40px;
+      }
+      .chrome[data-panel="how"] .how-label {
+        top: 14px;
+        font-size: 64px;
+        transform: translateX(calc(554px - 100%));
+      }
+      .chrome:is([data-panel="data"], [data-panel="about"]) .how-label {
+        left: 13px;
+        top: -5px;
+        font-size: 32px;
+      }
+      .how-copy,
+      .data-copy,
+      .about-copy {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.28s ease;
+      }
+      .chrome[data-panel="how"] .how-copy,
+      .chrome[data-panel="data"] .data-copy,
+      .chrome[data-panel="about"] .about-copy {
+        opacity: 1;
+        pointer-events: auto;
+        transition: opacity 0.45s ease 0.16s;
+      }
+      .how-copy p {
+        position: absolute;
+        margin: 0;
+        font-size: 20px;
+        line-height: 22px;
+        font-weight: 400;
+      }
+      .how-intro {
+        left: 23px;
+        top: 85px;
+        width: 538px;
+      }
+      .how-k1,
+      .how-k2,
+      .how-k3,
+      .how-k4 {
+        left: 23px;
+        width: 178px;
+      }
+      .how-v1,
+      .how-v2,
+      .how-v3,
+      .how-v4 {
+        left: 203px;
+        width: 358px;
+      }
+      .how-k1,
+      .how-v1 {
+        top: 194px;
+      }
+      .how-k2,
+      .how-v2 {
+        top: 303px;
+      }
+      .how-k3,
+      .how-v3 {
+        top: 368px;
+      }
+      .how-k4,
+      .how-v4 {
+        top: 455px;
+      }
+      .data-note {
+        position: absolute;
+        left: 20px;
+        top: 85px;
+        width: 508px;
+        margin: 0;
+        font-size: 20px;
+        line-height: 22px;
+      }
+      .about-text {
+        position: absolute;
+        left: 20px;
+        top: 85px;
+        width: 485px;
+      }
+      .about-text p {
+        margin: 0;
+        font-size: 20px;
+        line-height: 22px;
+      }
+      .about-text p:last-child {
+        margin-top: 22px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .plate-title,
+        .plate-how,
+        .plate-data,
+        .plate-about,
+        .plate-canopy,
+        .plate-canopy-add,
+        .title,
+        .sitting,
+        .how-label,
+        .data-label,
+        .about-label,
+        .how-copy,
+        .data-copy,
+        .about-copy,
+        .canopy-form {
+          transition: none;
+        }
+      }
+      .plate-data {
+        left: 1187px;
+        top: 0;
+        z-index: 2;
+        width: 153px;
+        height: 42px;
+      }
+      .chrome[data-panel="data"] .plate-data {
+        left: 793px;
+        width: 547px;
+        height: 556px;
+      }
+      .chrome[data-panel="about"] .plate-data {
+        left: 793px;
+        top: -1px;
+        width: 122px;
+        height: 37px;
+      }
+      .data-label {
+        left: 11px;
+        top: -5px;
+        font-size: 32px;
+      }
+      .chrome[data-panel="data"] .data-label {
+        top: 14px;
+        font-size: 64px;
+        transform: translateX(calc(506px - 100%));
+      }
+      .chrome[data-panel="about"] .data-label {
+        left: 13px;
+        top: -7px;
+        font-size: 24px;
+      }
+      .plate-about {
+        left: 1340px;
+        top: -1px;
+        z-index: 3;
+        width: 100px;
+        height: 37px;
+      }
+      .chrome[data-panel="about"] .plate-about {
+        left: 915px;
+        top: 0;
+        width: 525px;
+        height: 498px;
+      }
+      .about-label {
+        left: 13px;
+        top: -7px;
+        font-size: 24px;
+      }
+      .chrome[data-panel="about"] .about-label {
+        top: 14px;
+        font-size: 64px;
+        transform: translateX(calc(482px - 100%));
+      }
+
+      .legend {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 358px;
+        height: 203px;
+        transform-origin: bottom left;
+      }
+      .plate-canopy,
+      .plate-canopy-add {
+        transition:
+          bottom 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          width 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+          height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .plate-canopy {
+        left: 0;
+        bottom: 161px;
+        width: 202px;
+        height: 42px;
+      }
+      .chrome[data-canopy-add="open"] .plate-canopy {
+        bottom: 462px;
+        width: 290px;
+      }
+      .plate-canopy-add {
+        left: 0;
+        bottom: 119px;
+        width: 202px;
+        height: 42px;
+        overflow: hidden;
+        pointer-events: auto;
+      }
+      .chrome[data-canopy-add="open"] .plate-canopy-add {
+        width: 290px;
+        height: 343px;
+      }
+      .canopy-add-hit {
+        position: absolute;
+        left: 0;
+        top: 0;
+        z-index: 2;
+        width: 100%;
+        height: 42px;
+        background: transparent;
+      }
+      .plate-canopy-add .label {
+        position: absolute;
+        left: 11px;
+        top: -7px;
+        font-size: 24px;
+        line-height: 50px;
+        font-style: italic;
+        white-space: nowrap;
+      }
+      .plate-canopy-add .plus-h {
+        top: 18.5px;
+      }
+      .plate-canopy-add .plus-v {
+        top: 10px;
+      }
+      .canopy-form {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.28s ease;
+      }
+      .chrome[data-canopy-add="open"] .canopy-form {
+        opacity: 1;
+        pointer-events: auto;
+        transition: opacity 0.45s ease 0.16s;
+      }
+      .canopy-coords,
+      .canopy-q,
+      .canopy-comments-label {
+        position: absolute;
+        left: 11px;
+        margin: 0;
+        font-size: 24px;
+        font-weight: 400;
+        white-space: nowrap;
+      }
+      .canopy-coords {
+        top: 27px;
+        line-height: 50px;
+      }
+      .canopy-q {
+        top: 77px;
+        line-height: 25px;
+      }
+      .canopy-comments-label {
+        top: 179px;
+        line-height: 25px;
+      }
+      .canopy-rule,
+      .locate-ring,
+      .locate-cross {
+        position: absolute;
+        display: block;
+        pointer-events: none;
+      }
+      .canopy-rule {
+        left: 13.5px;
+      }
+      .rule-a {
+        top: 36px;
+      }
+      .rule-b {
+        top: 72px;
+      }
+      .rule-c {
+        top: 174px;
+      }
+      .rule-d {
+        top: 290px;
+      }
+      .locate-ring {
+        left: 254px;
+        top: 43px;
+      }
+      .locate-cross {
+        left: 255px;
+        top: 44px;
+      }
+      .canopy-form .pill {
+        position: absolute;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 28px;
+        border: 1px solid #fff;
+        border-radius: 18px;
+        background: transparent;
+        color: #fff;
+        font-size: 24px;
+        line-height: 25px;
+        text-align: center;
+      }
+      .canopy-form .pill[aria-pressed="true"],
+      .canopy-form .pill:active {
+        background: #fff;
+        color: #000;
+      }
+      .pill-yes,
+      .pill-no {
+        top: 135px;
+        width: 52px;
+      }
+      .pill-yes {
+        left: 70px;
+      }
+      .pill-no {
+        left: 155px;
+      }
+      .pill-submit,
+      .pill-undo {
+        top: 300px;
+      }
+      .pill-submit {
+        left: 47px;
+        width: 95px;
+      }
+      .pill-undo {
+        left: 155px;
+        width: 77px;
+      }
+      .canopy-comment {
+        position: absolute;
+        left: 11px;
+        top: 212px;
+        width: 262px;
+        height: 65px;
+        margin: 0;
+        padding: 6px 8px;
+        border: 1px solid #fff;
+        border-radius: 0;
+        background: transparent;
+        color: #fff;
+        font-family: inherit;
+        font-size: 24px;
+        font-weight: 400;
+        font-style: normal;
+        font-variation-settings: "wdth" 100;
+        line-height: 25px;
+        resize: none;
+      }
+      .canopy-comment:focus {
+        outline: none;
+      }
+      .leaflet-div-icon.canopy-pin {
+        background: transparent;
+        border: none;
+      }
+      .plate-public {
+        left: 0;
+        bottom: 77px;
+        width: 358px;
+        height: 42px;
+      }
+      .plate-canopy .label,
+      .plate-spaces .label,
+      .plate-public .label {
+        position: absolute;
+        left: 11px;
+        top: -5px;
+        font-size: 32px;
+        line-height: 50px;
+        white-space: nowrap;
+      }
+      .plate-add {
+        left: 0;
+        bottom: 42px;
+        width: 358px;
+        height: 35px;
+        pointer-events: auto;
+      }
+      .plate-add .label {
+        position: absolute;
+        left: 11px;
+        top: -10px;
+        font-size: 24px;
+        line-height: 50px;
+        font-style: italic;
+        white-space: nowrap;
+      }
+      .plus-h {
+        position: absolute;
+        left: 165px;
+        top: 15.5px;
+        display: block;
+      }
+      .plus-v {
+        position: absolute;
+        left: 173px;
+        top: 7px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 0;
+        height: 17px;
+      }
+      .plus-v img {
+        display: block;
+        transform: rotate(90deg);
+      }
+
+      .chrome .toggle {
+        position: absolute;
+        top: 11px;
+        width: 58px;
+        height: 26px;
+        border-radius: 17px;
+        background: #fff;
+        border: 1px solid #fff;
+        box-shadow: 0 0 0 2px #000;
+      }
+      .chrome .toggle:focus-visible {
+        outline: 2px solid #87ceeb;
+        outline-offset: 4px;
+      }
+      .plate-canopy .toggle {
+        left: 135px;
+      }
+      .plate-spaces {
+        left: 0;
+        bottom: 0;
+        width: 310px;
+        height: 42px;
+      }
+      .plate-spaces .toggle {
+        left: 242px;
+      }
+      .plate-public .toggle {
+        left: 290px;
+      }
+      .chrome .toggle img {
+        display: none;
+      }
+      .chrome .toggle::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: calc(100% - 23px);
+        transform: translateY(-50%);
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #4fff30;
+        transition:
+          left 160ms ease,
+          background-color 160ms ease;
+      }
+      .chrome .toggle[aria-pressed="false"]::after {
+        left: 1px;
+        background: #ff0000;
+      }
+    </style>
+    <link rel="stylesheet" href="assets/dataset.css" />
+  </head>
+  <body>
+    <div id="map"></div>
+    <div class="chrome">
+      <div class="mast">
+        <div class="plate plate-title"></div>
+        <h1 class="title">
+          Pocket Protocol: Urban <span class="sitting">Sitting</span>
+        </h1>
+        <div class="plate plate-how" data-tab="how">
+          <button class="how-label" type="button" aria-expanded="false">
+            How to use
+          </button>
+          <div class="how-copy">
+            <p class="how-intro">
+              Everywhere in the city, public technology produces a digital
+              double of you: counted, recorded, located. A digital pocket is a
+              place where that double fades which is a gap in the coverage,
+              where you can rest.
+            </p>
+            <p class="how-k1">I. Find a pocket</p>
+            <p class="how-v1">
+              Red points mark public technology such as cameras, sensors,
+              kiosks. Green cells are less watched, indicating the shelter
+              between them
+            </p>
+            <p class="how-k2">II. Add to the map</p>
+            <p class="how-v2">
+              Spotted a camera or sensor that isn’t here? Please add here.
+            </p>
+            <p class="how-k3">III. Open a pocket</p>
+            <p class="how-v3">
+              If you belong to a community near a pocket, you can choose to
+              reveal its exact location, or keep it blurred.
+            </p>
+            <p class="how-k4">IV. Rest</p>
+            <p class="how-v4">
+              If you want to rest, please check the pocket and sit on the
+              distributed chairs.
+            </p>
+          </div>
+        </div>
+        <div class="plate plate-data" data-tab="data">
+          <button class="data-label" type="button" aria-expanded="false">
+            Datasets
+          </button>
+          <div class="data-copy">
+            <div class="dataset-content" id="dataset-content" inert aria-label="Surveillance dataset visualizations">
+              <p id="dataset-status" role="status">Loading notebook data…</p>
+            </div>
+          </div>
+        </div>
+        <div class="plate plate-about" data-tab="about">
+          <button class="about-label" type="button" aria-expanded="false">
+            About
+          </button>
+          <div class="about-copy">
+            <div class="about-text">
+              <p>
+                A public chair and open protocol, where both the body and its
+                data can rest inside a city run on data.
+              </p>
+              <p>
+                Every action the body takes in the city is collected into a
+                data double and used in the policies and systems that run it.
+                Public technology is the infrastructure that keeps the city
+                working, yet within it neither the body nor its data has
+                anywhere to pause. Starting from sitting, the most basic act of
+                rest, this project proposes public infrastructure where the
+                body and its data can rest together for anyone who pauses in
+                the city.
+              </p>
+              <p>
+                The chair gives rest to the body; the pocket gives rest to its
+                data. If the city runs on public technology that sees more and
+                more, this project shows on real streets that public technology
+                that sees less and records less can also be part of the city’s
+                infrastructure.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <div class="plate plate-canopy">
+          <span class="label">Pocket</span>
+          <button
+            class="toggle"
+            type="button"
+            data-layer="canopy"
+            aria-pressed="true"
+            aria-label="Pocket"
+          >
+            <img src="assets/toggle-canopy.svg" alt="" />
+          </button>
+        </div>
+        <div class="plate plate-canopy-add">
+          <button
+            class="canopy-add-hit"
+            id="add-canopy"
+            type="button"
+            aria-expanded="false"
+          >
+            <span class="label">Add Location</span>
+            <img class="plus-h" src="assets/plus-h.svg" alt="" />
+            <span class="plus-v"><img src="assets/plus-v.svg" alt="" /></span>
+          </button>
+          <div class="canopy-form" id="canopy-form" aria-hidden="true" inert>
+            <p class="canopy-coords" id="canopy-coords"></p>
+            <img class="canopy-rule rule-a" src="assets/rule.svg" alt="" />
+            <img class="locate-ring" src="assets/locate-ring.svg" alt="" />
+            <img class="locate-cross" src="assets/locate-cross.svg" alt="" />
+            <img class="canopy-rule rule-b" src="assets/rule.svg" alt="" />
+            <p class="canopy-q">
+              Do you want to open<br />the location?
+            </p>
+            <div role="group" aria-label="Do you want to open the location?">
+              <button class="pill pill-yes" id="canopy-yes" type="button" aria-pressed="false">
+                Yes
+              </button>
+              <button class="pill pill-no" id="canopy-no" type="button" aria-pressed="false">
+                No
+              </button>
+            </div>
+            <img class="canopy-rule rule-c" src="assets/rule.svg" alt="" />
+            <label class="canopy-comments-label" for="canopy-comment">Any Comments:</label>
+            <textarea class="canopy-comment" id="canopy-comment" rows="2"></textarea>
+            <img class="canopy-rule rule-d" src="assets/rule.svg" alt="" />
+            <button class="pill pill-submit" id="canopy-submit" type="button" aria-pressed="false">
+              Submit
+            </button>
+            <button class="pill pill-undo" id="canopy-undo" type="button" aria-pressed="false">
+              Undo
+            </button>
+          </div>
+        </div>
+        <div class="plate plate-public">
+          <span class="label">Public Technology</span>
+          <button
+            class="toggle"
+            type="button"
+            data-layer="tech"
+            aria-pressed="false"
+            aria-label="Public Technology"
+          >
+            <img src="assets/toggle-public.svg" alt="" />
+          </button>
+        </div>
+        <div class="plate plate-spaces">
+          <span class="label">Public Spaces</span>
+          <button class="toggle" type="button" data-layer="spaces"
+            aria-pressed="false" aria-label="Public Spaces">
+            <img src="assets/toggle-public.svg" alt="" />
+          </button>
+        </div>
+        <button class="plate plate-add" id="add-location" type="button">
+          <span class="label">Add Location</span>
+          <img class="plus-h" src="assets/plus-h.svg" alt="" />
+          <span class="plus-v"><img src="assets/plus-v.svg" alt="" /></span>
+        </button>
+      </div>
+    </div>
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+    <script src="assets/dataset.js" defer></script>
+    <script>
+      const GRID = 16;
+      // inferno_r, sampled from canopy (near) to 200 m+ (far).
+      const CANOPY_COLORS = [
+        [252, 255, 164], [252, 165, 10], [221, 81, 58],
+        [147, 38, 103], [66, 10, 104], [0, 0, 4],
+      ];
+      let landShapes = null;
+      let coverageGrid = null;
+
+      let showCanopy = true;
+      const map = L.map("map", {
+        zoomControl: false,
+        attributionControl: true,
+        fadeAnimation: false,
+      }).setView([40.73, -73.97], 12);
+      map.createPane("publicSpaces");
+      const spacesPane = map.getPane("publicSpaces");
+      spacesPane.style.zIndex = 350;
+      spacesPane.style.pointerEvents = "none";
+      const spacesInk = L.canvas({ pane: "publicSpaces", padding: 0.5 });
+      const tech = L.layerGroup();
+      const publicSpaces = L.layerGroup();
+      let publicSpacesGeo = null;
+      let publicSpacesRequest = null;
+      const canopyMarks = L.layerGroup().addTo(map);
+      const canopyIcon = L.divIcon({
+        className: "canopy-pin",
+        html: '<img src="assets/canopy-dot.svg" width="28" height="28" alt="" />',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+
+      function terrainGray(luminance) {
+        const t = Math.min(1, Math.max(0, luminance / 255));
+        return Math.round(28 + t * (186 - 28));
+      }
+
+      function imageData(img, tileSize) {
+        const sample = document.createElement("canvas");
+        sample.width = tileSize;
+        sample.height = tileSize;
+        const sctx = sample.getContext("2d", { willReadFrequently: true });
+        sctx.drawImage(img, 0, 0, tileSize, tileSize);
+        return sctx.getImageData(0, 0, tileSize, tileSize).data;
+      }
+
+      function sampleCell(data, tileSize, x, y) {
+        let sumL = 0;
+        let n = 0;
+        for (let py = y; py < y + GRID; py++) {
+          for (let px = x; px < x + GRID; px++) {
+            const i = (py * tileSize + px) * 4;
+            sumL += (data[i] + data[i + 1] + data[i + 2]) / 3;
+            n++;
+          }
+        }
+        return sumL / n;
+      }
+
+      function fillCell(ctx, x, y, gray) {
+        ctx.fillStyle = "rgb(" + gray + "," + gray + "," + gray + ")";
+        ctx.fillRect(x, y, GRID, GRID);
+      }
+
+      const Stipple = L.GridLayer.extend({
+        createTile(coords) {
+          const size = this.getTileSize();
+          const dpr = window.devicePixelRatio || 1;
+          const tile = document.createElement("canvas");
+          tile.width = size.x * dpr;
+          tile.height = size.y * dpr;
+          tile.style.width = size.x + "px";
+          tile.style.height = size.y + "px";
+
+          const ctx = tile.getContext("2d");
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, size.x, size.y);
+
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => drawLandTile(ctx, img, coords, size.x);
+          img.onerror = () => drawLandTile(ctx, null, coords, size.x);
+          img.src =
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/" +
+            coords.z +
+            "/" +
+            coords.y +
+            "/" +
+            coords.x;
+          return tile;
+        },
+      });
+
+      const stipple = new Stipple({
+        tileSize: 256,
+        minZoom: 2,
+        maxZoom: 19,
+        attribution: "Imagery &copy; Esri",
+      }).addTo(map);
+
+      function tileLat(y, zoom) {
+        const n = 2 ** zoom;
+        return (
+          (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI
+        );
+      }
+
+      function mixColor(a, b, t) {
+        const u = Math.min(1, Math.max(0, t));
+        return (
+          "rgb(" +
+          Math.round(a[0] + (b[0] - a[0]) * u) +
+          "," +
+          Math.round(a[1] + (b[1] - a[1]) * u) +
+          "," +
+          Math.round(a[2] + (b[2] - a[2]) * u) +
+          ")"
+        );
+      }
+
+      function colorForBand(band) {
+        const value = Math.max(0, Math.min(5, band));
+        const low = Math.floor(value);
+        return mixColor(CANOPY_COLORS[low], CANOPY_COLORS[Math.min(5, low + 1)], value - low);
+      }
+
+      function decodeCoverage(buffer) {
+        const view = new DataView(buffer);
+        if (view.byteLength < 48 || view.getUint32(0, true) !== 0x31504e43) {
+          throw new Error("Invalid canopy grid header");
+        }
+        const cols = view.getUint32(4, true);
+        const rows = view.getUint32(8, true);
+        const values = new Uint8Array(cols * rows);
+        let cursor = 0;
+        for (let offset = 48; offset < buffer.byteLength; offset += 3) {
+          if (offset + 3 > buffer.byteLength) throw new Error("Truncated canopy grid");
+          const count = view.getUint16(offset, true);
+          const band = view.getUint8(offset + 2);
+          if (!count || cursor + count > values.length || (band > 5 && band !== 255)) {
+            throw new Error("Invalid canopy grid run");
+          }
+          values.fill(band, cursor, cursor + count);
+          cursor += count;
+        }
+        if (cursor !== values.length) throw new Error("Incomplete canopy grid");
+        return {
+          cols, rows, values,
+          west: view.getFloat64(16, true), north: view.getFloat64(24, true),
+          dx: view.getFloat64(32, true), dy: view.getFloat64(40, true),
+        };
+      }
+
+      function sampleCoverage(lng, lat) {
+        const grid = coverageGrid;
+        const col = Math.floor((lng - grid.west) / grid.dx);
+        const row = Math.floor((grid.north - lat) / grid.dy);
+        if (col < 0 || row < 0 || col >= grid.cols || row >= grid.rows) return null;
+        const band = grid.values[row * grid.cols + col];
+        return band === 255 ? null : band;
+      }
+
+      function pixelLatLng(px, py, originX, originY, world, shift) {
+        const lng = ((originX + px) / world) * 360 - 180 - shift;
+        const lat =
+          (Math.atan(Math.sinh(Math.PI * (1 - (2 * (originY + py)) / world))) *
+            180) /
+          Math.PI;
+        return [lng, lat];
+      }
+
+      function drawLandTile(ctx, img, coords, tileSize) {
+        const originX = coords.x * tileSize;
+        const originY = coords.y * tileSize;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, tileSize, tileSize);
+
+        const zoom = coords.z;
+        const world = tileSize * 2 ** zoom;
+        const copy = Math.floor(coords.x / 2 ** zoom);
+        const shift = copy * 360;
+
+        if (!landShapes) return;
+
+        const west = (coords.x / 2 ** zoom) * 360 - 180 - shift;
+        const east = ((coords.x + 1) / 2 ** zoom) * 360 - 180 - shift;
+        const north = tileLat(coords.y, zoom);
+        const south = tileLat(coords.y + 1, zoom);
+
+        const mask = document.createElement("canvas");
+        mask.width = tileSize;
+        mask.height = tileSize;
+        const mctx = mask.getContext("2d");
+        mctx.fillStyle = "#000";
+
+        landShapes.forEach((shape) => {
+          const box = shape.bbox;
+          if (
+            box[2] < west ||
+            box[0] > east ||
+            box[3] < south ||
+            box[1] > north
+          )
+            return;
+          mctx.beginPath();
+          shape.rings.forEach((ring) => {
+            ring.forEach(([lng, lat], index) => {
+              const x = ((lng + shift + 180) / 360) * world - originX;
+              const s = Math.sin((lat * Math.PI) / 180);
+              const y =
+                (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * world -
+                originY;
+              if (index === 0) mctx.moveTo(x, y);
+              else mctx.lineTo(x, y);
+            });
+            mctx.closePath();
+          });
+          mctx.fill("evenodd");
+        });
+
+        const pixels = mctx.getImageData(0, 0, tileSize, tileSize).data;
+        const photo = img ? imageData(img, tileSize) : null;
+        for (let row = 0; row < tileSize; row += GRID) {
+          for (let col = 0; col < tileSize; col += GRID) {
+            const cx = col + GRID / 2;
+            const cy = row + GRID / 2;
+            if (pixels[(cy * tileSize + cx) * 4 + 3] < 128) continue;
+            let sum = 0;
+            let count = 0;
+            if (coverageGrid && showCanopy) {
+              for (let sy = 0; sy < 2; sy++) {
+                for (let sx = 0; sx < 2; sx++) {
+                  const [lng, lat] = pixelLatLng(
+                    col + GRID * (0.25 + sx * 0.5),
+                    row + GRID * (0.25 + sy * 0.5),
+                    originX,
+                    originY,
+                    world,
+                    shift,
+                  );
+                  const band = sampleCoverage(lng, lat);
+                  if (band == null) continue;
+                  sum += band;
+                  count++;
+                }
+              }
+            }
+            if (count && showCanopy) {
+              ctx.fillStyle = colorForBand(sum / count);
+              ctx.fillRect(col, row, GRID, GRID);
+            } else {
+              fillCell(
+                ctx,
+                col,
+                row,
+                photo ? terrainGray(sampleCell(photo, tileSize, col, row)) : 96,
+              );
+            }
+          }
+        }
+      }
+
+      fetch("data/land10.geojson")
+        .then((response) => response.json())
+        .then((geo) => {
+          landShapes = [];
+          geo.features.forEach((feature) => {
+            const polygons =
+              feature.geometry.type === "Polygon"
+                ? [feature.geometry.coordinates]
+                : feature.geometry.coordinates;
+            polygons.forEach((rings) => {
+              let minX = 180;
+              let minY = 90;
+              let maxX = -180;
+              let maxY = -90;
+              rings[0].forEach(([lng, lat]) => {
+                if (lng < minX) minX = lng;
+                if (lng > maxX) maxX = lng;
+                if (lat < minY) minY = lat;
+                if (lat > maxY) maxY = lat;
+              });
+              landShapes.push({ rings, bbox: [minX, minY, maxX, maxY] });
+            });
+          });
+          stipple.redraw();
+        });
+
+      function publicSpaceStyle(feature) {
+        switch (feature.properties.type) {
+          case "park":
+            return { stroke: false, fill: true, fillColor: "#39a852", fillOpacity: 0.22 };
+          case "plaza":
+            return { color: "#87ceeb", weight: 1, opacity: 0.6, fill: false };
+          default:
+            const detail = Math.max(0, Math.min(1, (map.getZoom() - 11) / 6));
+            return { color: "#888888", weight: 0.2 + detail * 0.6,
+              opacity: 0.25 + detail * 0.3, fill: false };
+        }
+      }
+
+      function loadPublicSpaces() {
+        if (publicSpacesRequest) return publicSpacesRequest;
+        publicSpacesRequest = fetch("data/nyc_public_spaces_display.geojson")
+          .then((response) => {
+            if (!response.ok) throw new Error("Could not load public spaces");
+            return response.json();
+          })
+          .then((geo) => {
+            publicSpacesGeo = L.geoJSON(geo, {
+              renderer: spacesInk,
+              interactive: false,
+              style: publicSpaceStyle,
+            }).addTo(publicSpaces);
+          })
+          .catch((error) => {
+            publicSpacesRequest = null;
+            console.error("Public spaces:", error);
+          });
+        return publicSpacesRequest;
+      }
+      map.on("zoomend", () => {
+        if (publicSpacesGeo && map.hasLayer(publicSpaces)) {
+          publicSpacesGeo.setStyle(publicSpaceStyle);
+        }
+      });
+
+      fetch("data/nyc_canopy_coverage.bin")
+        .then((response) => {
+          if (!response.ok) throw new Error("Could not load canopy grid");
+          return response.arrayBuffer();
+        })
+        .then((buffer) => {
+          coverageGrid = decodeCoverage(buffer);
+          stipple.redraw();
+        })
+        .catch((error) => console.error("Canopy coverage:", error));
+
+      const CAMERA = "#ff0000";
+      const KIOSK = "tomato";
+      const ink = L.canvas({ padding: 0.5 });
+      const markers = [];
+
+      function dotRadius(zoom) {
+        return Math.min(4.2, 2.2 + Math.max(0, zoom - 10) * 0.45);
+      }
+
+      function place(latlng, color) {
+        L.circle(latlng, {
+          renderer: ink,
+          radius: 120,
+          stroke: false,
+          fill: true,
+          fillColor: color,
+          fillOpacity: 0.3,
+          interactive: false,
+        }).addTo(tech);
+        const marker = L.circleMarker(latlng, {
+          renderer: ink,
+          radius: dotRadius(map.getZoom()),
+          stroke: false,
+          weight: 0,
+          color: color,
+          fillColor: color,
+          fillOpacity: 1,
+          interactive: false,
+        }).addTo(tech);
+        markers.push(marker);
+      }
+
+      map.on("zoomend", () => {
+        const radius = dotRadius(map.getZoom());
+        markers.forEach((marker) => marker.setRadius(radius));
+      });
+
+      Promise.all([
+        fetch("data/linkNYC.geojson").then((r) => r.json()),
+        fetch("data/cameras.json").then((r) => r.json()),
+      ]).then(([link, cameras]) => {
+        link.features.forEach((feature) => {
+          const coords = feature.geometry && feature.geometry.coordinates;
+          if (!coords) return;
+          place([coords[1], coords[0]], KIOSK);
+        });
+
+        cameras.forEach((camera) => {
+          if (camera.latitude == null || camera.longitude == null) return;
+          place([camera.latitude, camera.longitude], CAMERA);
+        });
+      });
+
+      document.querySelectorAll(".toggle").forEach((button) => {
+        button.addEventListener("click", () => {
+          const on = button.getAttribute("aria-pressed") !== "true";
+          button.setAttribute("aria-pressed", String(on));
+          if (button.dataset.layer === "canopy") {
+            showCanopy = on;
+            stipple.redraw();
+            if (on) canopyMarks.addTo(map);
+            else map.removeLayer(canopyMarks);
+          } else {
+            const layer = button.dataset.layer === "spaces" ? publicSpaces : tech;
+            if (on) {
+              if (layer === publicSpaces) {
+                loadPublicSpaces();
+                if (publicSpacesGeo) publicSpacesGeo.setStyle(publicSpaceStyle);
+              }
+              layer.addTo(map);
+            } else map.removeLayer(layer);
+          }
+        });
+      });
+
+      const mast = document.querySelector(".mast");
+      const legend = document.querySelector(".legend");
+      function fitChrome() {
+        const scale = window.innerWidth / 1440;
+        document.documentElement.style.setProperty("--dataset-viewport", window.innerWidth);
+        document.documentElement.style.setProperty("--dataset-height", Math.min(850, (window.innerHeight - 12) / scale) + "px");
+        mast.style.transform = "scale(" + scale + ")";
+        legend.style.transform = "scale(" + Math.min(1, scale) + ")";
+      }
+      fitChrome();
+      window.addEventListener("resize", fitChrome);
+
+      const frame = document.querySelector(".chrome");
+      const tabButtons = {
+        how: document.querySelector(".how-label"),
+        data: document.querySelector(".data-label"),
+        about: document.querySelector(".about-label"),
+      };
+      function setPanel(name) {
+        const next = frame.dataset.panel === name ? "" : name;
+        document.querySelector("#dataset-content").inert = next !== "data";
+        if (next) frame.dataset.panel = next;
+        else delete frame.dataset.panel;
+        Object.entries(tabButtons).forEach(([key, button]) => {
+          button.setAttribute("aria-expanded", String(next === key));
+        });
+      }
+      document.querySelectorAll("[data-tab]").forEach((plate) => {
+        plate.addEventListener("click", (event) => {
+          if (event.target.closest(".dataset-content")) return;
+          const name = plate.dataset.tab;
+          if (frame.dataset.panel === name && !event.target.closest("button")) return;
+          setPanel(name);
+        });
+      });
+      document.querySelector(".title").addEventListener("click", () => setPanel(""));
+      document.querySelector(".plate-title").addEventListener("click", () => setPanel(""));
+
+      const addButton = document.getElementById("add-location");
+      const canopyAdd = document.getElementById("add-canopy");
+      const canopyForm = document.getElementById("canopy-form");
+      const canopyCoords = document.getElementById("canopy-coords");
+      const canopyComment = document.getElementById("canopy-comment");
+      const canopyYes = document.getElementById("canopy-yes");
+      const canopyNo = document.getElementById("canopy-no");
+      const canopySubmit = document.getElementById("canopy-submit");
+      const canopyUndo = document.getElementById("canopy-undo");
+      let placing = false;
+      let canopyOpen = false;
+      let canopyDraft = null;
+      let openChoice = null;
+
+      function syncPlacingCursor() {
+        map.getContainer().classList.toggle("is-placing", placing || canopyOpen);
+      }
+
+      function clearCanopyFields() {
+        canopyCoords.textContent = "";
+        canopyComment.value = "";
+        openChoice = null;
+        canopyYes.setAttribute("aria-pressed", "false");
+        canopyNo.setAttribute("aria-pressed", "false");
+        canopySubmit.setAttribute("aria-pressed", "false");
+        canopyUndo.setAttribute("aria-pressed", "false");
+      }
+
+      function discardCanopyDraft() {
+        if (canopyDraft) {
+          canopyMarks.removeLayer(canopyDraft);
+          canopyDraft = null;
+        }
+        clearCanopyFields();
+      }
+
+      function setCanopyAdd(open) {
+        if (open && placing) {
+          placing = false;
+          addButton.setAttribute("aria-pressed", "false");
+        }
+        if (!open) discardCanopyDraft();
+        canopyOpen = open;
+        if (open) frame.dataset.canopyAdd = "open";
+        else delete frame.dataset.canopyAdd;
+        canopyAdd.setAttribute("aria-expanded", String(open));
+        canopyForm.inert = !open;
+        canopyForm.setAttribute("aria-hidden", String(!open));
+        syncPlacingCursor();
+      }
+
+      function selectOpen(value) {
+        openChoice = openChoice === value ? null : value;
+        canopyYes.setAttribute("aria-pressed", String(openChoice === "yes"));
+        canopyNo.setAttribute("aria-pressed", String(openChoice === "no"));
+      }
+
+      function placeCanopyDraft(latlng) {
+        const canopyToggle = document.querySelector('[data-layer="canopy"]');
+        if (canopyToggle.getAttribute("aria-pressed") !== "true") {
+          canopyToggle.setAttribute("aria-pressed", "true");
+          showCanopy = true;
+          stipple.redraw();
+          canopyMarks.addTo(map);
+        }
+        if (canopyDraft) canopyMarks.removeLayer(canopyDraft);
+        canopyDraft = L.marker(latlng, {
+          icon: canopyIcon,
+          interactive: false,
+          keyboard: false,
+        }).addTo(canopyMarks);
+        canopyCoords.textContent =
+          latlng.lat.toFixed(4) + ", " + latlng.lng.toFixed(4);
+      }
+
+      addButton.addEventListener("click", () => {
+        if (canopyOpen) setCanopyAdd(false);
+        placing = !placing;
+        addButton.setAttribute("aria-pressed", String(placing));
+        syncPlacingCursor();
+      });
+      canopyAdd.addEventListener("click", () => setCanopyAdd(!canopyOpen));
+      canopyYes.addEventListener("click", () => selectOpen("yes"));
+      canopyNo.addEventListener("click", () => selectOpen("no"));
+      canopySubmit.addEventListener("click", () => {
+        canopySubmit.setAttribute("aria-pressed", "true");
+        canopyUndo.setAttribute("aria-pressed", "false");
+        if (!canopyDraft) return;
+        canopyDraft = null;
+        clearCanopyFields();
+        setCanopyAdd(false);
+      });
+      canopyUndo.addEventListener("click", () => {
+        discardCanopyDraft();
+        canopyUndo.setAttribute("aria-pressed", "true");
+      });
+      map.on("click", (event) => {
+        if (canopyOpen) {
+          placeCanopyDraft(event.latlng);
+          return;
+        }
+        if (!placing) return;
+        const techToggle = document.querySelector('[data-layer="tech"]');
+        if (techToggle.getAttribute("aria-pressed") !== "true") {
+          techToggle.setAttribute("aria-pressed", "true");
+          tech.addTo(map);
+        }
+        place(event.latlng, CAMERA);
+        placing = false;
+        addButton.setAttribute("aria-pressed", "false");
+        syncPlacingCursor();
+      });
+    </script>
+  </body>
+</html>

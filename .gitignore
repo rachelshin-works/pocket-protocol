@@ -1,0 +1,26 @@
+# Publish only files used by the website.
+/*
+!/.gitignore
+!/index.html
+!/mapping.ipynb
+!/assets/
+!/data/
+/assets/*
+/data/*
+!/assets/canopy-dot.svg
+!/assets/dataset.css
+!/assets/dataset.js
+!/assets/jsMath-cmmi10.ttf
+!/assets/locate-cross.svg
+!/assets/locate-ring.svg
+!/assets/plus-h.svg
+!/assets/plus-v.svg
+!/assets/rule.svg
+!/assets/toggle-canopy.svg
+!/assets/toggle-public.svg
+!/data/cameras.json
+!/data/dataset.json
+!/data/land10.geojson
+!/data/linkNYC.geojson
+!/data/nyc_canopy_coverage.bin
+!/data/nyc_public_spaces_display.geojson
