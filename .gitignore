@@ -2,6 +2,10 @@
 /*
 !/.gitignore
 !/index.html
+!/README.md
+!/walking demo.png
+!/geofence_alarm_3v3/
+!/scripts/
 !/mapping.ipynb
 !/assets/
 !/data/
