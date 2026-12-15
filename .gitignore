@@ -28,3 +28,18 @@
 !/data/linkNYC.geojson
 !/data/nyc_canopy_coverage.bin
 !/data/nyc_public_spaces_display.geojson
+
+# Browser-based 3D exhibition and its runtime assets.
+!/final_representation/
+/final_representation/*
+!/final_representation/index.html
+!/final_representation/exhibition.css
+!/final_representation/exhibition.js
+!/final_representation/WEB_README.md
+!/final_representation/Folding_Chair_2.stl
+!/final_representation/demo1.png
+!/final_representation/main.png
+!/final_representation/combined.mp4
+!/final_representation/poster1.png
+!/final_representation/web-assets/
+!/final_representation/vendor/
