@@ -6,7 +6,7 @@ Rachel Shin · CDP Colloquium II: Propose · Columbia GSAPP · Fall 2026
 <!-- ![Pocket Protocol](walking%20demo.png) -->
 
 **Live map:** `https://rachelshin-works.github.io/pocket-protocol/`  
-**Final review deck (Dec 10):** [https://www.figma.com/deck/Krk3FQREOomfZRgNcn0LMt](https://www.figma.com/deck/Krk3FQREOomfZRgNcn0LMt)
+**Final review deck (Dec 10):** [Slides](https://www.figma.com/deck/Krk3FQREOomfZRgNcn0LMt)
 **Final review poster setting (Dec 10):** [Site](https://rachelshin-works.github.io/pocket-protocol/final_representation/index.html), [Assets](https://github.com/rachelshin-works/pocket-protocol/tree/main/final_representation)
 
 ---
